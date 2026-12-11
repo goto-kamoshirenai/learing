@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>株式チャート</title>
+  <link href="https://www.highcharts.com/highslide/highslide.css" rel="stylesheet">
+  <script src="https://code.highcharts.com/stock/6/highstock.js"></script>
+  <script src="https://code.highcharts.com/6/highcharts-more.js"></script>
+  <style>
+    #container {
+      padding: 20px;
+      width: 80%;
+      margin: 0 auto;
+      display: block;
+    }
+
+    /* ヘッダーのスタイル */
+    #navbar {
+      background-color: #333;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+    }
+
+    #navbar h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: normal;
+    }
+
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .dropdown-button {
+      background-color: #444;
+      color: white;
+      padding: 6px 10px;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .dropdown-content {
+      right: 0;
+      left: auto;
+      display: none;
+      position: absolute;
+      background-color: #444;
+      min-width: 150px;
+      box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.3);
+      z-index: 1;
+    }
+
+    .dropdown-content a {
+      color: white;
+      padding: 10px;
+      font-size: 12px;
+      text-decoration: none;
+      display: block;
+    }
+
+    .dropdown-content a:hover {
+      background-color: #555;
+    }
+
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+  </style>
+</head>
+
+<body style="margin:0;padding:0;">
+  <!-- ヘッダー -->
+  <div id="navbar">
+    <h1>株式チャート</h1>
+  </div>
+
+
+  <div id="container">Loading....</div>
+  <script>
+    const chartData = {{ chart_data | tojson }};
+    const dates = chartData.date.map(date => Date.UTC(new Date(date).getFullYear(), new Date(date).getMonth(), new Date(date).getDate()));
+
+    const options = {
+      chart: {
+        renderTo: 'container',
+        width: 900,
+        height: 1200
+      },
+      title: {
+        text: "{{ stock.name }} {{ stock.code}}"
+      },
+      rangeSelector: {
+        selected: 2,
+        inputDateFormat: '%Y-%m-%d',
+        inputEditDateFormat: '%Y-%m-%d',
+        inputEnabled: true
+      },
+      xAxis: {
+        type: 'datetime',
+        dateTimeLabelFormats: {
+          day: '%Y-%m-%d',
+          week: '%Y-%m-%d',
+          month: '%Y-%m',
+          year: '%Y'
+        }
+      },
+      yAxis: [
+        {
+          title: { text: "株価", align: "middle" },
+          labels: {
+            align: "center",
+            enabled: true,
+          },
+          height: "70%",
+          offset: 30
+        },
+        {
+          title: { text: "RCI", align: "middle", },
+          labels: { align: "center", enabled: true },
+          top: "70%",
+          height: "10%",
+          offset: 30
+        },
+        {
+          title: { text: "MACD", align: "middle", },
+          labels: { align: "center", enabled: true },
+          top: "80%",
+          height: "10%",
+          offset: 30
+        },
+        {
+          title: { text: "Volume", align: "middle", },
+          labels: { align: "center", enabled: true },
+          top: "90%",
+          height: "10%",
+          offset: 30
+        }
+      ],
+      tooltip: {
+        shared: true, // すべてのシリーズをまとめて表示
+        formatter: function () {
+          const indent = (spaceCount) =>
+            `<span style="white-space: pre;">${' '.repeat(spaceCount)}</span>`;
+
+          let s = `<b>${Highcharts.dateFormat('%Y-%m-%d', this.x)}</b><br>`;
+
+          this.points.forEach(point => {
+            if (point.series.type === 'candlestick') {
+              s += `<span style="color:${point.series.color}">\u25CF</span>
+                            ${point.series.name}:<br>` +
+                `${indent(4)}Open: ${point.point.open.toLocaleString()}<br>` +
+                `${indent(4)}High: ${point.point.high.toLocaleString()}<br>` +
+                `${indent(4)}Low: ${point.point.low.toLocaleString()}<br>` +
+                `${indent(4)}Close: ${point.point.close.toLocaleString()}<br>`;
+            } else {
+              s += `<span style="color:${point.color}">\u25CF</span> ${point.series.name}: ${point.y.toLocaleString()}<br>`;
+            }
+          });
+          return s;
+        }
+      },
+      series: [
+        {
+          type: 'candlestick', name: '株価', yAxis: 0,
+          data: dates.map((date, i) => [date, chartData.open[i],
+            chartData.high[i], chartData.low[i], chartData.close[i]]),
+          dataGrouping: { units: [["day", [1]]] }
+        },
+        {
+          type: 'line', name: '移動平均線 (5日)', yAxis: 0,
+          data: dates.map((date, i) => [date, chartData.ma5[i]]),
+          color: 'magenta', lineWidth: 1
+        },
+        {
+          type: 'line', name: '移動平均線 (25日)', yAxis: 0,
+          data: dates.map((date, i) => [date, chartData.ma25[i]]),
+          color: 'limegreen', lineWidth: 1
+        },
+        {
+          type: 'line', name: '移動平均線 (75日)', yAxis: 0,
+          data: dates.map((date, i) => [date, chartData.ma75[i]]),
+          color: 'darkblue', lineWidth: 1
+        },
+        {
+          type: 'arearange', name: 'ボリンジャーバンド', yAxis: 0,
+          data: dates.map((date, i) => [date,
+            chartData.lower2[i], chartData.upper2[i]]),
+          color: '#7cb5ec',
+          fillOpacity: 0.15,
+          lineWidth: 0,
+          enableMouseTracking: false
+        },
+        {
+          type: 'line', name: '短期 RCI', yAxis: 1,
+          data: dates.map((date, i) => [date, chartData.rci9[i]]),
+          color: 'magenta', lineWidth: 1, enableMouseTracking: true
+        },
+        {
+          type: 'line', name: '長期 RCI', yAxis: 1,
+          data: dates.map((date, i) => [date, chartData.rci26[i]]),
+          color: 'green', lineWidth: 1, enableMouseTracking: true
+        },
+        {
+          type: 'line', name: 'MACD', yAxis: 2,
+          data: dates.map((date, i) => [date, chartData.macd[i]]),
+          color: 'magenta', lineWidth: 1, enableMouseTracking: false
+        },
+        {
+          type: 'line', name: 'SIGNAL', yAxis: 2,
+          data: dates.map((date, i) => [date, chartData.macd_signal[i]]),
+          color: 'green', lineWidth: 1, enableMouseTracking: false
+        },
+        {
+          type: 'column', name: 'Volume', yAxis: 3,
+          data: dates.map((date, i) => [date, chartData.volume[i]]),
+          color: 'slategray', lineWidth: 1, enableMouseTracking: false
+        },
+      ],
+    };
+
+    document.addEventListener("DOMContentLoaded", function () {
+      // チャート表示
+      new Highcharts.StockChart(options);
+    });
+
+
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,7 @@
+CREATE TABLE `stocks` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `code` varchar(4) NOT NULL,
+  `name` varchar(32) NOT NULL,
+  `memo` text,
+  PRIMARY KEY (`id`)
+) COMMENT '銘柄テーブル';

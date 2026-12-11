@@ -1,0 +1,13 @@
+database:
+  url: 'mysql+pymysql://root:python_stock@localhost/stock'
+
+indices:
+  - name: "日経平均"
+    symbol: "^N225"
+    region: "JP"
+  - name: "S&P 500"
+    symbol: "^GSPC"
+    region: "US"
+  - name: "Dow Jones"
+    symbol: "^DJI"
+    region: "US"

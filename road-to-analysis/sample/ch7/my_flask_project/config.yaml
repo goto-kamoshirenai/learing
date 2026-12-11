@@ -1,0 +1,2 @@
+database:
+  url: 'mysql+pymysql://root:python_stock@localhost/stock'

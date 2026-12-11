@@ -1,0 +1,3 @@
+database:
+  #url: 'mysql+pymysql://root:python_stock@localhost/stock'
+  url: 'mysql+pymysql://root:@localhost/stock'
